@@ -87,3 +87,7 @@ def delete_student(student_id):
     db.session.delete(student)
     db.session.commit()
     return {"message": "Student deleted"}
+
+
+def register_routes(app):
+    pass
