@@ -1,7 +1,9 @@
 from flask import Blueprint, render_template, request
-from flask_login import login_user, logout_user, login_required, current_user
+# from flask_login import login_user, logout_user, login_required, current_user
 from dependencies import db
 from models import User, Student
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, create_refresh_token
+
 
 router = Blueprint("api", __name__)
 
@@ -29,24 +31,27 @@ def login():
     if not user or not user.check_password(data.get("password")):
         return {"error": "Invalid email or password"}, 401
 
-    login_user(user)
-    return {"message": "Logged in successfully", "user": user.to_dict()}, 200
+    # login_user(user)
+    access_token = create_access_token(identity=str(user.id))
+    refresh_token = create_refresh_token(identity=str(user.id))
+    return {"message": "Logged in successfully", "user": user.to_dict(),
+             "access_token": access_token, "refresh_token": refresh_token}, 200
 
-@router.post("/logout")
-@login_required
-def logout():
-    logout_user()
-    return {"message": "Logged out successfully"}, 200
+# @router.post("/logout")
+# @
+# def logout():
+#     logout_user()
+#     return {"message": "Logged out successfully"}, 200
 
-@router.get("/current_user")
-@login_required
-def get_current_user():
-    return {"user": current_user.to_dict()}
+# @router.get("/current_user")
+# @login_required
+# def get_current_user():
+#     return {"user": current_user.to_dict()}
 
 
 # ---------------- Students API ----------------
 @router.get("/students")
-@login_required
+@jwt_required()
 def get_students():
     students = db.session.execute(db.select(Student)).scalars().all()
     return [s.to_dict() for s in students]

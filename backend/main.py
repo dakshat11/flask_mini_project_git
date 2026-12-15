@@ -1,27 +1,28 @@
-import json
 from flask import Flask
 from config import Config
-from dependencies import db, login_manager, init_db
-from models import User, Student
-from endpoints import router
+from dependencies import db, jwt, init_db
+from endpoints import router as bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
 db.init_app(app)
-login_manager.init_app(app)
+jwt.init_app(app)
+app.register_blueprint(bp)
 
-app.register_blueprint(router)
 
+# Friendly JSON errors instead of defaults
+@jwt.unauthorized_loader
+def missing_token(reason):
+    return {"error": "Token missing"}, 401
 
-@login_manager.user_loader
-def load_user(user_id):
-    return db.session.get(User, int(user_id))
+@jwt.expired_token_loader
+def expired_token(header, payload):
+    return {"error": "Token expired, login again"}, 401
 
-@login_manager.unauthorized_handler
-def unauthorized():
-    return {"error": "Login required"}, 401
-
+@jwt.invalid_token_loader
+def invalid_token(reason):
+    return {"error": "Invalid token"}, 401
 
 
 init_db(app)
